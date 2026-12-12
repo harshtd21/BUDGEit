@@ -107,6 +107,10 @@ App.utils = (function () {
     return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
   }
 
+  function formatDate(iso) {
+    return parseISO(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  }
+
   function groupHeaderLabel(iso) {
     var d = parseISO(iso);
     return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
@@ -143,7 +147,9 @@ App.utils = (function () {
   function escapeHtml(str) {
     var div = document.createElement("div");
     div.textContent = str == null ? "" : String(str);
-    return div.innerHTML;
+    // Quotes too, since this is also used inside value="..." attributes and
+    // some of the text comes from imported emails.
+    return div.innerHTML.replace(/"/g, "&quot;");
   }
 
   function calculateEMI(principal, annualRatePercent, tenureMonths) {
@@ -179,6 +185,7 @@ App.utils = (function () {
     shortMonthLabel: shortMonthLabel,
     dayLabel: dayLabel,
     groupHeaderLabel: groupHeaderLabel,
+    formatDate: formatDate,
     formatCurrency: formatCurrency,
     setCurrency: setCurrency,
     getCurrency: getCurrency,

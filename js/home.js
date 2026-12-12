@@ -12,6 +12,8 @@ App.home = (function () {
     '<line x1="10.5" y1="5.5" x2="10.5" y2="18.5" stroke="#fff" stroke-width="1.2"/>' +
     '<line x1="14.5" y1="5.5" x2="14.5" y2="18.5" stroke="#fff" stroke-width="1.2"/>' +
     "</svg>";
+  var EMAIL_ICON_SVG =
+    '<svg class="tab-icon" style="width:20px;height:20px;" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22 6 12 13 2 6"/></svg>';
   var mode = "day"; // day | month | ytd
   var anchor = u.todayISO(); // reference date within the current period
 
@@ -79,8 +81,10 @@ App.home = (function () {
 
       root.innerHTML =
         '<div class="home-topbar">' +
+        '<button type="button" class="icon-btn" id="email-import-btn" aria-label="Import from email" title="Import from email">' + EMAIL_ICON_SVG + (App.emailImport.pendingCount() ? '<span class="icon-btn-badge"></span>' : "") + "</button>" +
         '<button type="button" class="icon-btn" id="export-csv-btn" aria-label="Export to Excel" title="Export to Excel">' + EXCEL_ICON_SVG + '</button>' +
         "</div>" +
+        emailBarHtml() +
         '<div class="banner">' +
         '<div class="banner-toggle">' +
         modeBtn("day", "Day") +
@@ -100,6 +104,9 @@ App.home = (function () {
         "</div>" +
         '<div class="tx-list">' + listHtml + "</div>";
 
+      root.querySelectorAll("#email-import-btn, #email-review-btn").forEach(function (btn) {
+        btn.addEventListener("click", App.emailImport.openCheck);
+      });
       root.querySelector("#export-csv-btn").addEventListener("click", exportToExcel);
       root.querySelectorAll("[data-mode]").forEach(function (btn) {
         btn.addEventListener("click", function () {
@@ -120,6 +127,15 @@ App.home = (function () {
         });
       });
     });
+  }
+
+  function emailBarHtml() {
+    var n = App.emailImport.pendingCount();
+    if (!n) return "";
+    return (
+      '<div class="filter-active-bar"><span>' + n + " new transaction" + (n === 1 ? "" : "s") + " from email</span>" +
+      '<button type="button" id="email-review-btn">Review</button></div>'
+    );
   }
 
   function modeBtn(val, label) {

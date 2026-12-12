@@ -290,8 +290,15 @@ App.statementImport = (function () {
             fileBtn.disabled = false;
             return;
           }
-          overlay.remove();
-          renderReviewStep(selectedCardId, cards, parsed);
+          return App.db.getAllTransactions().then(function (txs) {
+            parsed.rows.forEach(function (r) {
+              r.type = "expense";
+              r.cardId = selectedCardId;
+            });
+            App.derived.markDuplicates(parsed.rows, txs);
+            overlay.remove();
+            renderReviewStep(selectedCardId, cards, parsed);
+          });
         })
         .catch(function (err) {
           console.error("statementImport: failed to parse PDF", err);
@@ -383,8 +390,9 @@ App.statementImport = (function () {
   function reviewRowHtml(row, idx) {
     return (
       '<div class="item-row import-row" data-row-idx="' + idx + '">' +
-      '<input type="checkbox" class="si-include" checked>' +
+      '<input type="checkbox" class="si-include"' + (row.included ? " checked" : "") + ">" +
       '<div class="import-row-fields">' +
+      (row.duplicate ? '<div class="ei-flag">Possible duplicate: ' + u.escapeHtml(row.duplicate) + "</div>" : "") +
       '<div class="import-row-line">' + u.escapeHtml(row.rawLine) + "</div>" +
       '<div class="import-row-inputs">' +
       '<input type="date" class="field-input si-date" value="' + row.date + '">' +
@@ -397,5 +405,6 @@ App.statementImport = (function () {
 
   return {
     openImportFlow: openImportFlow,
+    parseDateToken: parseDateToken,
   };
 })();

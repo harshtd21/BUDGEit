@@ -26,6 +26,11 @@ App.app = (function () {
       var settings = r[0];
       App.utils.setCurrency((settings && settings.currency) || "INR");
       switchTab("home");
+      App.emailImport.autoCheck();
+      // An installed app is usually resumed rather than reloaded.
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) App.emailImport.autoCheck();
+      });
     });
   }
 

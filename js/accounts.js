@@ -12,6 +12,7 @@ App.accounts = (function () {
       '<div id="section-investments" style="margin-top:28px;"></div>' +
       '<div id="section-loans" style="margin-top:28px;"></div>' +
       '<div id="section-credit-cards" style="margin-top:28px;"></div>' +
+      '<div id="section-email-import" style="margin-top:28px;"></div>' +
       '<div id="section-about" style="margin-top:28px;"></div>' +
       '<div class="backup-section">' +
       "<h3>Backup</h3>" +
@@ -26,6 +27,7 @@ App.accounts = (function () {
     App.investments.render(document.getElementById("section-investments"));
     App.loans.render(document.getElementById("section-loans"));
     App.creditCards.render(document.getElementById("section-credit-cards"));
+    App.emailImport.render(document.getElementById("section-email-import"));
     App.about.render(document.getElementById("section-about"));
 
     root.querySelector("#export-btn").addEventListener("click", exportData);

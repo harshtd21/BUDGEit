@@ -6,7 +6,7 @@ App.about = (function () {
       '<div class="section-header">About</div>' +
       '<div class="about-card">' +
       '<div class="about-title">BUDGEit</div>' +
-      '<div class="about-tagline">Personal, private, offline expense tracker. No ads, no accounts, no data leaves your device.</div>' +
+      '<div class="about-tagline">Personal, private expense tracker. No ads, no accounts, and your data stays on your device. If you turn on Email Import, the app connects only to your own Google script.</div>' +
       "</div>";
   }
 

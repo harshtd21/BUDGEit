@@ -118,6 +118,19 @@ App.db = (function () {
     return put("transactions", t);
   }
 
+  // All or nothing, and far quicker than one write each for a big import.
+  function addTransactions(list) {
+    return withStore("transactions", "readwrite", function (store) {
+      list.forEach(function (t) { store.put(t); });
+    });
+  }
+
+  function deleteTransactions(ids) {
+    return withStore("transactions", "readwrite", function (store) {
+      ids.forEach(function (id) { store.delete(id); });
+    });
+  }
+
   function updateTransaction(t) {
     return put("transactions", t);
   }
@@ -289,6 +302,20 @@ App.db = (function () {
     return put("settings", s);
   }
 
+  // Email import (its own record in the settings store: saveSettings replaces
+  // the "app" record wholesale, which would wipe this if they shared one)
+
+  function getEmailImport() {
+    return withStore("settings", "readonly", function (store) {
+      return reqToPromise(store.get("emailImport"));
+    });
+  }
+
+  function saveEmailImport(c) {
+    c.id = "emailImport";
+    return put("settings", c);
+  }
+
   // Budgets
 
   function setBudget(category, amount) {
@@ -323,7 +350,9 @@ App.db = (function () {
       getSettings(),
       getAllCustomCategories(),
       getAllInvestments(),
+      getEmailImport(),
     ]).then(function (r) {
+      var email = r[10];
       return {
         version: 6,
         exportedAt: new Date().toISOString(),
@@ -337,11 +366,21 @@ App.db = (function () {
         settings: r[7] || null,
         customCategories: r[8],
         investments: r[9],
+        // The script link and key are left out: backup files get shared around.
+        emailImport: email
+          ? { senders: email.senders, handledIds: email.handledIds, lookbackDays: email.lookbackDays, lastChecked: email.lastChecked, lastHistory: email.lastHistory }
+          : null,
       };
     });
   }
 
   function importReplace(data) {
+    return getEmailImport().then(function (localEmail) {
+      return replaceAll(data, localEmail);
+    });
+  }
+
+  function replaceAll(data, localEmail) {
     return Promise.all([
       clear("transactions"),
       clear("accounts"),
@@ -375,6 +414,18 @@ App.db = (function () {
         ops.push(put("budgets", b));
       });
       if (data.settings) ops.push(put("settings", data.settings));
+      // Keep this device's Gmail connection; take the rest from the backup.
+      // Backups made before this feature have no email data, so those keep
+      // the local address list and look its emails up again.
+      if (data.emailImport || localEmail) {
+        var email = data.emailImport || {
+          senders: localEmail.senders.map(function (s) { return { email: s.email, checkedTo: null }; }),
+          lookbackDays: localEmail.lookbackDays,
+        };
+        email.url = (localEmail && localEmail.url) || "";
+        email.key = (localEmail && localEmail.key) || "";
+        ops.push(saveEmailImport(email));
+      }
       (data.customCategories || []).forEach(function (c) {
         ops.push(put("customCategories", c));
       });
@@ -387,6 +438,8 @@ App.db = (function () {
 
   return {
     addTransaction: addTransaction,
+    addTransactions: addTransactions,
+    deleteTransactions: deleteTransactions,
     updateTransaction: updateTransaction,
     deleteTransaction: deleteTransaction,
     getAllTransactions: getAllTransactions,
@@ -417,6 +470,8 @@ App.db = (function () {
     getAllCustomCategories: getAllCustomCategories,
     getSettings: getSettings,
     saveSettings: saveSettings,
+    getEmailImport: getEmailImport,
+    saveEmailImport: saveEmailImport,
     setBudget: setBudget,
     getBudget: getBudget,
     deleteBudget: deleteBudget,

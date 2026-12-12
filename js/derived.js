@@ -6,7 +6,20 @@ var App = App || {};
 App.derived = (function () {
   var u = App.utils;
 
+  // An item's starting value is what it was worth on the day it was added to
+  // the app, so emailed transactions from before that day are already part of
+  // it and mustn't be counted again. Ones typed in by hand always count, as
+  // they always have. (Email imports are recognised by id, which edits keep.)
+  function countable(item, txs) {
+    if (!item.createdAt) return txs;
+    var added = u.dateToISO(new Date(item.createdAt));
+    return txs.filter(function (t) {
+      return t.date >= added || String(t.id).indexOf("email-") !== 0;
+    });
+  }
+
   function bankAccountBalance(account, txs) {
+    txs = countable(account, txs);
     var balance = account.startingBalance || 0;
     txs.forEach(function (t) {
       if (t.type === "transfer") {
@@ -20,6 +33,7 @@ App.derived = (function () {
   }
 
   function emiState(emi, txs) {
+    txs = countable(emi, txs);
     var paid = 0;
     var paymentsMade = 0;
     txs.forEach(function (t) {
@@ -69,6 +83,7 @@ App.derived = (function () {
   }
 
   function loanState(loan, txs) {
+    txs = countable(loan, txs);
     var payments = [];
     txs.forEach(function (t) {
       if (t.type === "expense" && t.category === loan.name) {
@@ -87,6 +102,7 @@ App.derived = (function () {
   }
 
   function investmentState(investment, txs) {
+    txs = countable(investment, txs);
     var contributed = 0;
     txs.forEach(function (t) {
       if (t.type === "expense" && t.category === investment.name) contributed += t.amount;
@@ -134,6 +150,7 @@ App.derived = (function () {
   }
 
   function cardState(card, txs) {
+    txs = countable(card, txs);
     // Amount Payable is scoped to the card's current, still-open billing
     // cycle: statements generate on statementDay every month (clamped to the
     // last day of short months), so the open cycle runs from the day after
@@ -166,6 +183,38 @@ App.derived = (function () {
     };
   }
 
+  // Flags import rows that look like something already logged, or like another
+  // row from a different email sender (bank and wallet both alerting on one
+  // payment), and unticks them. Each existing transaction can explain only one
+  // row, so two genuine same-price purchases aren't both flagged.
+  function markDuplicates(rows, txs) {
+    var used = {};
+    function sameMoney(a, b) {
+      return (
+        a.type === b.type &&
+        Math.abs(a.amount - b.amount) < 0.005 &&
+        a.date >= u.addDays(b.date, -1) &&
+        a.date <= u.addDays(b.date, 1) &&
+        !(a.cardId && b.cardId && a.cardId !== b.cardId)
+      );
+    }
+    rows.forEach(function (row, i) {
+      row.duplicate = null;
+      var matches = txs.filter(function (t) { return !used[t.id] && sameMoney(t, row); });
+      var match = matches.find(function (t) { return t.date === row.date; }) || matches[0];
+      if (match) {
+        used[match.id] = true;
+        row.duplicate = (match.note || match.category) + ", already in the app on " + match.date;
+      } else if (row.from) {
+        var twin = rows.slice(0, i).find(function (r) {
+          return !r.duplicate && r.from !== row.from && r.date === row.date && sameMoney(r, row);
+        });
+        if (twin) row.duplicate = "same amount in an alert from " + twin.from;
+      }
+      if (row.duplicate) row.included = false;
+    });
+  }
+
   function hasLinkedTransactions(type, id, txs) {
     return txs.some(function (t) {
       if (type === "bankAccount") {
@@ -187,6 +236,7 @@ App.derived = (function () {
     cardState: cardState,
     effectiveStatementDay: effectiveStatementDay,
     creditCardLabel: creditCardLabel,
+    markDuplicates: markDuplicates,
     hasLinkedTransactions: hasLinkedTransactions,
   };
 })();

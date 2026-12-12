@@ -1,4 +1,4 @@
-var CACHE_NAME = "budget-pwa-v17";
+var CACHE_NAME = "budget-pwa-v18";
 var APP_SHELL = [
   "./",
   "index.html",
@@ -19,9 +19,14 @@ var APP_SHELL = [
   "js/loans.js",
   "js/creditCards.js",
   "js/statementImport.js",
+  "js/emailParser.js",
+  "js/emailImport.js",
+  "js/emailHistory.js",
   "js/about.js",
   "js/accounts.js",
   "js/app.js",
+  "google-script/Code.gs",
+  "google-script/appsscript.json",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/apple-touch-icon-180.png",

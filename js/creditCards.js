@@ -57,6 +57,9 @@ App.creditCards = (function () {
       '<input type="text" class="field-input" id="c-bank" value="' + (existing ? u.escapeHtml(existing.bankName) : "") + '">' +
       '<label class="field-label">Credit Card Name</label>' +
       '<input type="text" class="field-input" id="c-name" value="' + (existing && existing.cardName ? u.escapeHtml(existing.cardName) : "") + '">' +
+      '<label class="field-label">Last 4 Digits</label>' +
+      '<input type="text" inputmode="numeric" maxlength="4" class="field-input" id="c-last4" placeholder="Optional" value="' + (existing && existing.last4 ? u.escapeHtml(existing.last4) : "") + '">' +
+      '<p class="field-hint">Lets Email Import match an alert to this card.</p>' +
       '<label class="field-label">Statement Generation Day</label>' +
       '<input type="number" inputmode="numeric" min="1" max="31" class="field-input" id="c-day" placeholder="e.g. 20" value="' + (statementDay || "") + '">' +
       '<p class="field-hint">The day of the month your statement is generated — Amount Payable is tracked for the current cycle since that date, rolling over automatically each month (a day past the end of a short month falls back to its last day).</p>' +
@@ -96,11 +99,16 @@ App.creditCards = (function () {
       var errorEl = overlay.querySelector("#c-error");
       var bankName = overlay.querySelector("#c-bank").value.trim();
       var cardName = overlay.querySelector("#c-name").value.trim();
+      var last4 = overlay.querySelector("#c-last4").value.trim();
       var day = parseInt(overlay.querySelector("#c-day").value, 10);
       var payable = parseFloat(overlay.querySelector("#c-payable").value);
 
       if (!bankName) {
         errorEl.textContent = "Please enter a bank.";
+        return;
+      }
+      if (last4 && !/^\d{4}$/.test(last4)) {
+        errorEl.textContent = "Please enter exactly 4 digits, or leave that field empty.";
         return;
       }
       if (isNaN(day) || day < 1 || day > 31) {
@@ -116,6 +124,7 @@ App.creditCards = (function () {
         id: isEdit ? existing.id : u.uuid(),
         bankName: bankName,
         cardName: cardName || null,
+        last4: last4 || null,
         statementDay: day,
         startingAmountPayable: u.round2(payable),
         createdAt: isEdit ? existing.createdAt : new Date().toISOString(),
