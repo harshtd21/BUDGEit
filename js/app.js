@@ -10,14 +10,6 @@ App.app = (function () {
       });
     });
 
-    document.getElementById("fab").addEventListener("click", function () {
-      App.forms.openActionSheet();
-    });
-
-    document.getElementById("import-statement-btn").addEventListener("click", function () {
-      App.statementImport.openImportFlow();
-    });
-
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
       navigator.serviceWorker.register("sw.js").catch(function () {});
     }
@@ -42,8 +34,6 @@ App.app = (function () {
     document.querySelectorAll(".tab-btn").forEach(function (btn) {
       btn.classList.toggle("tab-selected", btn.getAttribute("data-tab") === tab);
     });
-    document.getElementById("fab").classList.toggle("hidden", tab !== "home");
-    document.getElementById("import-statement-btn").classList.toggle("hidden", tab !== "home");
     refreshActiveTab();
   }
 

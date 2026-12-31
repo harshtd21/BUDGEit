@@ -17,10 +17,16 @@ App.forms = (function () {
     overlay = document.createElement("div");
     overlay.className = "sheet-backdrop";
     overlay.innerHTML =
-      '<div class="action-sheet">' +
-      '<button type="button" class="sheet-btn" data-action="income">Income</button>' +
+      '<div class="action-sheet" role="menu">' +
+      '<div class="sheet-group">' +
       '<button type="button" class="sheet-btn" data-action="expense">Expense</button>' +
+      '<button type="button" class="sheet-btn" data-action="income">Income</button>' +
       '<button type="button" class="sheet-btn" data-action="transfer">Transfer</button>' +
+      "</div>" +
+      '<div class="sheet-group">' +
+      '<button type="button" class="sheet-btn" data-action="statement">' + App.ui.icon("download") + "Import Statement</button>" +
+      '<button type="button" class="sheet-btn" data-action="email">' + App.ui.icon("mail") + "Import from Email</button>" +
+      "</div>" +
       '<button type="button" class="sheet-btn sheet-cancel" data-action="cancel">Cancel</button>' +
       "</div>";
     document.body.appendChild(overlay);
@@ -30,8 +36,15 @@ App.forms = (function () {
         closeOverlay();
         return;
       }
-      var action = e.target.getAttribute("data-action");
-      if (action === "income") {
+      var actionBtn = e.target.closest("[data-action]");
+      var action = actionBtn && actionBtn.getAttribute("data-action");
+      if (action === "statement") {
+        closeOverlay();
+        App.statementImport.openImportFlow();
+      } else if (action === "email") {
+        closeOverlay();
+        App.emailImport.openCheck();
+      } else if (action === "income") {
         closeOverlay();
         openTransactionForm("income", null);
       } else if (action === "expense") {
