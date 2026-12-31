@@ -49,9 +49,10 @@ App.budgets = (function () {
         '<span style="width:52px;"></span>' +
         "</div>" +
         '<div class="form-body">' +
-        '<div class="section-header">Budget (Monthly)</div>' +
-        '<div class="computed-value">' + u.formatCurrency(total) + "</div>" +
-        '<div class="section-header" style="margin-top:24px;">Categories</div>' +
+        '<div class="section-header">Monthly Budget</div>' +
+        '<div class="group"><div class="row"><span class="row-title">Total</span><span class="row-value strong amount">' + u.formatCurrency(total) + "</span></div></div>" +
+        '<div class="section-footer">The sum of the category budgets below. Tap a category to set or change its budget.</div>' +
+        '<div class="section-header">Categories</div>' +
         '<div class="item-list" id="budget-cat-list">' +
         categoryList
           .map(function (c) {

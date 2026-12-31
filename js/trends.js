@@ -4,17 +4,7 @@ App.trends = (function () {
   var u = App.utils;
   var anchor = u.todayISO();
 
-  var MODE_COLORS = {
-    "UPI": "#4C8DFF",
-    "Credit Card": "#FF9F45",
-    "Debit Card": "#5AD1A6",
-    "Cash": "#B18CFF",
-  };
-
-  var FILTER_ICON_SVG =
-    '<svg class="tab-icon" viewBox="0 0 24 24" style="width:18px;height:18px;">' +
-    '<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>' +
-    "</svg>";
+  var showAllCategories = false;
 
   // Active filter selections (module-scoped so they persist across month
   // navigation within the tab, and reset on a full app reload).
@@ -47,39 +37,26 @@ App.trends = (function () {
 
   function render() {
     var root = document.getElementById("tab-trends");
+    var ui = App.ui;
     var filtersActive = hasActiveFilters();
     root.innerHTML =
-      '<div class="home-topbar">' +
-      '<button type="button" class="icon-btn' + (filtersActive ? " icon-btn-active" : "") + '" id="filter-btn" aria-label="Filter" title="Filter">' +
-      FILTER_ICON_SVG +
-      (filtersActive ? '<span class="icon-btn-badge"></span>' : "") +
-      "</button>" +
-      "</div>" +
-      '<div id="budget-banner"></div>' +
-      '<div class="trends-header">' +
-      '<button type="button" class="nav-chevron" data-nav="-1">‹</button>' +
-      '<div class="banner-period">' + u.escapeHtml(u.monthLabel(anchor)) + "</div>" +
-      '<button type="button" class="nav-chevron" data-nav="1">›</button>' +
-      "</div>" +
+      ui.navBar("Trends", [{ id: "filter-btn", icon: "filter", label: "Filter", badge: filtersActive }]) +
+      ui.periodNav(u.escapeHtml(u.monthLabel(anchor))) +
       (filtersActive
         ? '<div class="filter-active-bar"><span>' + u.escapeHtml(filterSummaryText()) + '</span><button type="button" data-action="clear-filters-inline">Clear</button></div>'
         : "") +
-      '<div class="trend-card">' +
-      '<h3>Spending by Category</h3>' +
-      '<div id="chart-category" class="heatmap-grid"></div>' +
+      '<div id="budget-banner"></div>' +
+      '<div class="section-header">Spending by Category</div>' +
+      '<div id="category-list">' + ui.skeleton(3) + "</div>" +
+      '<div class="section-header">Budget vs Actual</div>' +
+      '<div id="budget-variance-card">' + ui.skeleton(2) + "</div>" +
+      '<div class="section-header">Income vs Expense, 6 Months</div>' +
+      '<div class="group chart-group">' +
+      '<div class="legend"><span class="legend-item"><span class="legend-dot income"></span>Income</span><span class="legend-item"><span class="legend-dot expense"></span>Expense</span></div>' +
+      '<canvas id="chart-6mo" class="chart-canvas" role="img" aria-label="Income and expense for the last six months"></canvas>' +
       "</div>" +
-      '<div class="trend-card" id="top5-card"></div>' +
-      '<div class="trend-card" id="budget-variance-card"></div>' +
-      '<div class="trend-card">' +
-      '<h3>Income vs Expense (6 months)</h3>' +
-      '<div class="legend"><span class="legend-dot income"></span> Income <span class="legend-dot expense"></span> Expense</div>' +
-      '<canvas id="chart-6mo" class="chart-canvas"></canvas>' +
-      "</div>" +
-      '<div class="trend-card">' +
-      '<h3>Mode of Payment</h3>' +
-      '<div id="payment-legend" class="legend"></div>' +
-      '<canvas id="chart-payment" class="chart-canvas chart-donut"></canvas>' +
-      "</div>";
+      '<div class="section-header">Mode of Payment</div>' +
+      '<div id="payment-list">' + ui.skeleton(2) + "</div>";
 
     root.querySelectorAll("[data-nav]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -88,7 +65,9 @@ App.trends = (function () {
       });
     });
 
-    root.querySelector("#filter-btn").addEventListener("click", openFilterSheet);
+    var filterBtn = root.querySelector("#filter-btn");
+    filterBtn.classList.toggle("active", filtersActive);
+    filterBtn.addEventListener("click", openFilterSheet);
     var clearInline = root.querySelector('[data-action="clear-filters-inline"]');
     if (clearInline) {
       clearInline.addEventListener("click", function () {
@@ -100,13 +79,30 @@ App.trends = (function () {
     }
 
     renderBudgetBanner();
-    getCategoryTotals().then(function (totals) {
-      drawCategoryChart(totals);
-      renderTop5(totals);
+    getCategoryTotals().then(renderCategoryList).catch(function (err) {
+      showError("category-list", err);
     });
     renderBudgetVariance();
     draw6MonthChart();
     drawPaymentChart();
+  }
+
+  function showError(id, err) {
+    console.warn("trends: render failed", err);
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = '<div class="group">' + App.ui.errorState(id + "-retry") + "</div>";
+    el.querySelector("#" + id + "-retry").addEventListener("click", render);
+  }
+
+  function barRowHtml(title, valueHtml, fillPct, fillCls, metaLeft, metaRight) {
+    return (
+      '<div class="row bar-row">' +
+      '<div class="bar-top"><span class="row-title">' + title + '</span><span class="row-value strong amount">' + valueHtml + "</span></div>" +
+      '<div class="progress-track"><div class="progress-fill' + (fillCls ? " " + fillCls : "") + '" style="width:' + fillPct + '%;"></div></div>' +
+      '<div class="bar-meta"><span>' + metaLeft + "</span><span>" + (metaRight || "") + "</span></div>" +
+      "</div>"
+    );
   }
 
   function renderBudgetBanner() {
@@ -114,16 +110,18 @@ App.trends = (function () {
       var el = document.getElementById("budget-banner");
       if (!el) return;
       el.innerHTML =
-        '<div class="banner budget-banner-inner">' +
-        '<div class="budget-remaining">' +
-        '<div class="stat-label">Remaining (Monthly)</div>' +
-        '<div class="stat-value ' + (s.remaining >= 0 ? "income" : "expense") + '" style="font-size:22px;">' + u.formatCurrency(s.remaining) + "</div>" +
+        '<div class="group budget-summary">' +
+        '<div class="summary">' +
+        '<div class="summary-label">Remaining This Month</div>' +
+        '<div class="summary-hero' + (s.remaining < 0 ? " expense" : "") + '">' + u.formatCurrency(s.remaining) + "</div>" +
         "</div>" +
-        '<button type="button" class="budget-planning-link" id="budget-planning-btn">Budget Planning ›</button>' +
+        '<button type="button" class="row row-link" id="budget-planning-btn"><span class="row-title">Budget Planning</span><span class="row-value amount">' + u.formatCurrency(s.totalBudget) + "</span></button>" +
         "</div>";
       el.querySelector("#budget-planning-btn").addEventListener("click", function () {
         App.budgets.openPlanningScreen();
       });
+    }).catch(function (err) {
+      showError("budget-banner", err);
     });
   }
 
@@ -141,38 +139,41 @@ App.trends = (function () {
     });
   }
 
-  function drawCategoryChart(totals) {
-    var items = totals.map(function (t) {
-      return { label: t.category, value: t.value };
-    });
-    App.charts.categoryHeatmap(document.getElementById("chart-category"), items);
-  }
-
-  function renderTop5(totals) {
-    var card = document.getElementById("top5-card");
-    if (!card) return;
+  // One ranked list replaces the old heat map and Top 5 card.
+  function renderCategoryList(totals) {
+    var el = document.getElementById("category-list");
+    if (!el) return;
+    if (!totals.length) {
+      el.innerHTML = '<div class="group">' + App.ui.emptyState({ icon: "chart", title: "No Spending", text: hasActiveFilters() ? "Nothing matches these filters this month." : "No expenses recorded this month." }) + "</div>";
+      return;
+    }
     var total = totals.reduce(function (s, t) { return s + t.value; }, 0) || 1;
-    var top5 = totals.slice(0, 5);
-    card.innerHTML =
-      "<h3>Top 5 Categories</h3>" +
-      (top5.length
-        ? '<div class="item-list">' +
-          top5
-            .map(function (t, idx) {
-              var pct = Math.round((t.value / total) * 100);
-              return (
-                '<div class="item-row">' +
-                '<div class="item-main">' +
-                '<div class="item-title">' + (idx + 1) + ". " + u.escapeHtml(t.category) + "</div>" +
-                '<div class="item-sub">' + pct + "% of this month's expenses</div>" +
-                "</div>" +
-                '<div class="item-value">' + u.formatCurrency(t.value) + "</div>" +
-                "</div>"
-              );
-            })
-            .join("") +
-          "</div>"
-        : '<div class="empty-list">No expenses this month.</div>');
+    var max = totals[0].value || 1;
+    var shown = showAllCategories ? totals : totals.slice(0, 5);
+    el.innerHTML =
+      '<div class="group">' +
+      shown
+        .map(function (t) {
+          return barRowHtml(
+            u.escapeHtml(t.category),
+            u.formatCurrency(t.value),
+            Math.max(1, Math.round((t.value / max) * 100)),
+            "",
+            Math.round((t.value / total) * 100) + "% of spending"
+          );
+        })
+        .join("") +
+      (totals.length > 5
+        ? '<button type="button" class="row row-action" id="toggle-categories">' + (showAllCategories ? "Show Top 5" : "Show All " + totals.length + " Categories") + "</button>"
+        : "") +
+      "</div>";
+    var toggle = el.querySelector("#toggle-categories");
+    if (toggle) {
+      toggle.addEventListener("click", function () {
+        showAllCategories = !showAllCategories;
+        renderCategoryList(totals);
+      });
+    }
   }
 
   function renderBudgetVariance() {
@@ -191,30 +192,37 @@ App.trends = (function () {
         spentByCategory[t.category] = (spentByCategory[t.category] || 0) + t.amount;
       });
 
+      if (!budgets.length) {
+        card.innerHTML =
+          '<div class="group">' +
+          App.ui.emptyState({ icon: "chart", title: "No Budgets", text: "Set monthly budgets to compare them with what you spend.", actionLabel: "Set Budgets", actionId: "empty-budget-btn" }) +
+          "</div>";
+        card.querySelector("#empty-budget-btn").addEventListener("click", function () {
+          App.budgets.openPlanningScreen();
+        });
+        return;
+      }
       card.innerHTML =
-        "<h3>Budget vs Actual</h3>" +
-        (budgets.length
-          ? '<div class="item-list">' +
-            budgets
-              .map(function (b) {
-                var spent = spentByCategory[b.category] || 0;
-                var pct = Math.min(100, Math.round((spent / b.amount) * 100));
-                var over = spent > b.amount;
-                var variance = u.round2(b.amount - spent);
-                return (
-                  '<div class="budget-variance-row">' +
-                  '<div class="budget-variance-top">' +
-                  '<span class="item-title">' + u.escapeHtml(b.category) + "</span>" +
-                  '<span class="' + (over ? "expense" : "income") + '">' + (over ? "Over by " : "Under by ") + u.formatCurrency(Math.abs(variance)) + "</span>" +
-                  "</div>" +
-                  '<div class="progress-track"><div class="progress-fill ' + (over ? "over" : "") + '" style="width:' + pct + '%;"></div></div>' +
-                  '<div class="item-sub">' + u.formatCurrency(spent) + " of " + u.formatCurrency(b.amount) + "</div>" +
-                  "</div>"
-                );
-              })
-              .join("") +
-            "</div>"
-          : '<div class="empty-list">No budgets set yet. Tap Budget Planning above to add some.</div>');
+        '<div class="group">' +
+        budgets
+          .map(function (b) {
+            var spent = spentByCategory[b.category] || 0;
+            var pct = Math.min(100, Math.round((spent / b.amount) * 100));
+            var over = spent > b.amount;
+            var variance = u.round2(b.amount - spent);
+            return barRowHtml(
+              u.escapeHtml(b.category),
+              '<span class="' + (over ? "expense" : "") + '">' + u.formatCurrency(Math.abs(variance)) + (over ? " over" : " left") + "</span>",
+              Math.max(1, pct),
+              over ? "over" : "under",
+              u.formatCurrency(spent) + " of " + u.formatCurrency(b.amount),
+              ""
+            );
+          })
+          .join("") +
+        "</div>";
+    }).catch(function (err) {
+      showError("budget-variance-card", err);
     });
   }
 
@@ -250,23 +258,34 @@ App.trends = (function () {
         if (totals.hasOwnProperty(t.mode)) totals[t.mode] += t.amount;
       });
       var items = modesToShow.map(function (m) {
-        return { label: m, value: totals[m], color: MODE_COLORS[m] };
+        return { label: m, value: totals[m] };
       });
-      App.charts.donut(document.getElementById("chart-payment"), items);
-
       var total = items.reduce(function (s, i) { return s + i.value; }, 0);
-      var legend = document.getElementById("payment-legend");
-      legend.innerHTML = items
-        .map(function (i) {
-          var pct = total ? Math.round((i.value / total) * 100) : 0;
-          return (
-            '<span class="legend-item"><span class="legend-dot" style="background:' +
-            i.color +
-            '"></span>' +
-            i.label + " " + u.formatCurrency(i.value) + " (" + pct + "%)</span>"
-          );
-        })
-        .join("");
+      var el = document.getElementById("payment-list");
+      if (!el) return;
+      if (!total) {
+        el.innerHTML = '<div class="group">' + App.ui.emptyState({ text: "No payments this month." }) + "</div>";
+        return;
+      }
+      var max = Math.max.apply(null, items.map(function (i) { return i.value; })) || 1;
+      el.innerHTML =
+        '<div class="group">' +
+        items
+          .slice()
+          .sort(function (a, b) { return b.value - a.value; })
+          .map(function (i) {
+            return barRowHtml(
+              u.escapeHtml(i.label),
+              u.formatCurrency(i.value),
+              i.value ? Math.max(1, Math.round((i.value / max) * 100)) : 0,
+              "",
+              Math.round((i.value / total) * 100) + "%"
+            );
+          })
+          .join("") +
+        "</div>";
+    }).catch(function (err) {
+      showError("payment-list", err);
     });
   }
 
@@ -326,14 +345,14 @@ App.trends = (function () {
       "</div>" +
       '<div class="form-body">' +
       '<div class="section-header">Mode of Payment</div>' +
-      '<div class="chip-row" id="filter-modes">' +
+      '<div class="chip-row chip-list" id="filter-modes">' +
       App.categories.MODES.map(function (m) {
         return '<button type="button" class="chip' + (selectedModes.indexOf(m) > -1 ? " chip-selected" : "") + '" data-mode="' + u.escapeHtml(m) + '">' + u.escapeHtml(m) + "</button>";
       }).join("") +
       "</div>" +
-      '<div class="section-header" style="margin-top:24px;">Category</div>' +
+      '<div class="section-header">Category</div>' +
       (options.categories.length
-        ? '<div class="chip-row" id="filter-categories">' +
+        ? '<div class="chip-row chip-list" id="filter-categories">' +
           options.categories
             .map(function (c) {
               return '<button type="button" class="chip' + (selectedCategories.indexOf(c) > -1 ? " chip-selected" : "") + '" data-category="' + u.escapeHtml(c) + '">' + u.escapeHtml(c) + "</button>";
@@ -342,8 +361,8 @@ App.trends = (function () {
           "</div>"
         : '<div class="empty-list">No expenses recorded yet.</div>') +
       (options.trips.length
-        ? '<div class="section-header" style="margin-top:24px;">Trip</div>' +
-          '<div class="chip-row" id="filter-trips">' +
+        ? '<div class="section-header">Trip</div>' +
+          '<div class="chip-row chip-list" id="filter-trips">' +
           options.trips
             .map(function (p) {
               return '<button type="button" class="chip' + (selectedTrips.indexOf(p) > -1 ? " chip-selected" : "") + '" data-trip="' + u.escapeHtml(p) + '">' + u.escapeHtml(p) + "</button>";
