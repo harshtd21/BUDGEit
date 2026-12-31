@@ -110,7 +110,6 @@ h1, h2, h3, p { margin: 0; }
 .amount,
 .tx-amount,
 .item-value,
-.stat-value,
 .computed-value,
 .summary-hero,
 .summary-value {
@@ -933,7 +932,9 @@ input[type="month"].field-input {
 
 .delete-btn:active { background: var(--fill); }
 
-.form-body > .chip-row:first-child { margin-top: 16px; }
+.form-body > .chip-row:first-child,
+.form-body > .item-list:first-child,
+.form-body > .group:first-child { margin-top: 16px; }
 
 .link-list { margin-top: 8px; }
 
@@ -1064,6 +1065,11 @@ input[type="month"].field-input {
 }
 
 .avatar .icon { width: 28px; height: 28px; color: var(--text-2); }
+
+.profile-row { gap: 12px; }
+
+.row-check { color: var(--accent); }
+.row-check .icon { width: 20px; height: 20px; }
 
 .profile-name {
   font-size: var(--fs-body);
@@ -1207,23 +1213,11 @@ input[type="month"].field-input {
 
 /* ---------- Legacy screen pieces (restyled; replaced screen by screen) ---------- */
 
-.banner {
   background: var(--group);
   border-radius: var(--radius);
   padding: 16px;
   margin-top: 16px;
 }
 
-.banner-stats { display: flex; justify-content: space-between; margin-top: 12px; gap: 8px; }
-.stat { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.stat-label { font-size: var(--fs-foot); color: var(--text-2); text-transform: uppercase; }
-.stat-value { font-size: var(--fs-body); font-weight: 600; }
 .tx-list { margin-top: 8px; }
 .tx-list > .section-header:first-child { margin-top: 16px; }
-.backup-section { margin-top: 24px; }
-.backup-section h3 { font-size: var(--fs-foot); font-weight: 400; color: var(--text-2); text-transform: uppercase; margin: 0 0 8px; padding: 0 16px; }
-.profile-card { display: flex; align-items: center; gap: 12px; background: var(--group); border-radius: var(--radius); padding: 12px 16px; }
-.profile-icon { width: 56px; height: 56px; border-radius: 50%; background: var(--fill-strong); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.about-card { background: var(--group); border-radius: var(--radius); padding: 12px 16px; }
-.about-title { font-size: var(--fs-body); font-weight: 600; }
-.about-tagline { font-size: var(--fs-sub); color: var(--text-2); margin-top: 4px; line-height: 1.4; }

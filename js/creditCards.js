@@ -12,7 +12,7 @@ App.creditCards = (function () {
         '<div class="item-list">' +
         (cards.length ? cards.map(function (c) { return rowHtml(c, txs); }).join("") : '<div class="empty-list">No credit cards yet.</div>') +
         "</div>" +
-        '<button type="button" class="secondary-btn" id="add-card-btn">+ Add Credit Card</button>';
+        '<button type="button" class="secondary-btn" id="add-card-btn">' + App.ui.icon("plus") + 'Add Credit Card</button>';
 
       container.querySelectorAll("[data-id]").forEach(function (row) {
         row.addEventListener("click", function () {
@@ -83,15 +83,16 @@ App.creditCards = (function () {
         save();
       } else if (action === "delete") {
         if (App.derived.hasLinkedTransactions("creditCard", existing.id, txs)) {
-          alert("This card has linked transactions and can't be deleted.");
+          App.ui.alert("This card has linked transactions and can't be deleted.");
           return;
         }
-        if (confirm("Delete this credit card? This cannot be undone.")) {
+        App.ui.confirm("Delete this credit card? This cannot be undone.", "Delete", true).then(function (ok) {
+          if (!ok) return;
           App.db.deleteCreditCard(existing.id).then(function () {
             overlay.remove();
             render(container);
           });
-        }
+        });
       }
     });
 

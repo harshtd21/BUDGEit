@@ -13,12 +13,12 @@ App.loans = (function () {
         '<div class="item-list">' +
         (emis.length ? emis.map(function (e) { return emiRowHtml(e, txs); }).join("") : '<div class="empty-list">No short-term EMIs yet.</div>') +
         "</div>" +
-        '<button type="button" class="secondary-btn" id="add-emi-btn">+ Add Short-term EMI</button>' +
-        '<div class="section-header" style="margin-top:28px;">Loans</div>' +
+        '<button type="button" class="secondary-btn" id="add-emi-btn">' + App.ui.icon("plus") + 'Add Short-term EMI</button>' +
+        '<div class="section-header">Loans</div>' +
         '<div class="item-list">' +
         (loanList.length ? loanList.map(function (l) { return loanRowHtml(l, txs); }).join("") : '<div class="empty-list">No loans yet.</div>') +
         "</div>" +
-        '<button type="button" class="secondary-btn" id="add-loan-btn">+ Add Loan</button>';
+        '<button type="button" class="secondary-btn" id="add-loan-btn">' + App.ui.icon("plus") + 'Add Loan</button>';
 
       container.querySelectorAll("[data-emi-id]").forEach(function (row) {
         row.addEventListener("click", function () {
@@ -54,15 +54,13 @@ App.loans = (function () {
     );
   }
 
-  var LOAN_BADGE_CLASS = { Home: "badge-teal", Vehicle: "badge-orange", Others: "badge-violet" };
-
   function loanRowHtml(l, txs) {
     var s = App.derived.loanState(l, txs);
     return (
       '<div class="item-row" data-loan-id="' + l.id + '">' +
       '<div class="item-main">' +
-      '<div class="item-title">' + u.escapeHtml(l.name) + ' <span class="badge ' + (LOAN_BADGE_CLASS[l.category] || "") + '">' + u.escapeHtml(l.category) + "</span></div>" +
-      '<div class="item-sub">' + u.formatCurrency(s.currentEMI) + "/mo · " + l.interestRate + "% · " + s.currentTenureMonths + " months left</div>" +
+      '<div class="item-title">' + u.escapeHtml(l.name) + "</div>" +
+      '<div class="item-sub">' + u.escapeHtml(l.category) + " · " + u.formatCurrency(s.currentEMI) + "/mo · " + l.interestRate + "% · " + s.currentTenureMonths + " months left</div>" +
       "</div>" +
       '<div class="item-value">' + u.formatCurrency(s.currentPrincipal) + "</div>" +
       "</div>"
@@ -106,12 +104,13 @@ App.loans = (function () {
       } else if (action === "save") {
         save();
       } else if (action === "delete") {
-        if (confirm("Delete this EMI? This cannot be undone. Past transactions keep their category.")) {
+        App.ui.confirm("Delete this EMI? This cannot be undone. Past transactions keep their category.", "Delete", true).then(function (ok) {
+          if (!ok) return;
           App.db.deleteShortTermEmi(existing.id).then(function () {
             overlay.remove();
             render(container);
           });
-        }
+        });
       }
     });
 
@@ -233,12 +232,13 @@ App.loans = (function () {
       } else if (action === "save") {
         save();
       } else if (action === "delete") {
-        if (confirm("Delete this loan? This cannot be undone. Past transactions keep their category.")) {
+        App.ui.confirm("Delete this loan? This cannot be undone. Past transactions keep their category.", "Delete", true).then(function (ok) {
+          if (!ok) return;
           App.db.deleteLoan(existing.id).then(function () {
             overlay.remove();
             render(container);
           });
-        }
+        });
       }
     });
 

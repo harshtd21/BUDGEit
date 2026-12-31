@@ -22,16 +22,18 @@ App.profile = (function () {
       var currencyLabel = (CURRENCIES.find(function (c) { return c.code === currencyCode; }) || { label: currencyCode }).label;
 
       container.innerHTML =
-        '<div class="section-header">Self</div>' +
-        '<div class="profile-card" id="profile-card">' +
-        '<div class="profile-icon">👤</div>' +
-        '<div class="profile-fields">' +
+        '<div class="item-list">' +
+        '<button type="button" class="item-row profile-row" id="profile-card">' +
+        '<div class="avatar">' + (App.ui.initials(p.name) ? u.escapeHtml(App.ui.initials(p.name)) : App.ui.icon("user")) + "</div>" +
+        '<div class="item-main">' +
         '<div class="profile-name">' + (p.name ? u.escapeHtml(p.name) : '<span class="placeholder">Add your name</span>') + "</div>" +
         (p.email ? '<div class="profile-detail">' + u.escapeHtml(p.email) + "</div>" : "") +
         (p.phone ? '<div class="profile-detail">' + u.escapeHtml(p.phone) + "</div>" : "") +
         "</div>" +
+        "</button>" +
         "</div>" +
-        '<div class="item-list" style="margin-top:10px;">' +
+        '<div class="section-header">Preferences</div>' +
+        '<div class="item-list">' +
         '<div class="item-row" id="currency-row">' +
         '<div class="item-title">Currency</div>' +
         '<div class="item-value">' + u.escapeHtml(currencyLabel) + "</div>" +
@@ -101,7 +103,7 @@ App.profile = (function () {
         return (
           '<div class="item-row" data-code="' + c.code + '">' +
           '<div class="item-title">' + u.escapeHtml(c.label) + "</div>" +
-          (c.code === u.getCurrency() ? '<div class="item-value">✓</div>' : "") +
+          (c.code === u.getCurrency() ? '<div class="item-value row-check">' + App.ui.icon("check") + "</div>" : "") +
           "</div>"
         );
       }).join("") +

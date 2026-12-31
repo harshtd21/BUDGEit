@@ -15,7 +15,7 @@ App.investments = (function () {
           ? investments.map(function (i) { return rowHtml(i, txs); }).join("")
           : '<div class="empty-list">No investments yet.</div>') +
         "</div>" +
-        '<button type="button" class="secondary-btn" id="add-investment-btn">+ Add Investment</button>';
+        '<button type="button" class="secondary-btn" id="add-investment-btn">' + App.ui.icon("plus") + 'Add Investment</button>';
 
       container.querySelectorAll("[data-id]").forEach(function (row) {
         row.addEventListener("click", function () {
@@ -74,12 +74,13 @@ App.investments = (function () {
       } else if (action === "save") {
         save();
       } else if (action === "delete") {
-        if (confirm("Delete this investment? This cannot be undone. Past transactions keep their category.")) {
+        App.ui.confirm("Delete this investment? This cannot be undone. Past transactions keep their category.", "Delete", true).then(function (ok) {
+          if (!ok) return;
           App.db.deleteInvestment(existing.id).then(function () {
             overlay.remove();
             render(container);
           });
-        }
+        });
       }
     });
 

@@ -6,20 +6,22 @@ App.accounts = (function () {
   function render() {
     var root = document.getElementById("tab-accounts");
     root.innerHTML =
+      App.ui.navBar("Profile", []) +
       '<div id="section-profile"></div>' +
-      '<div id="section-bank-accounts" style="margin-top:28px;"></div>' +
       '<div id="section-net-worth"></div>' +
-      '<div id="section-investments" style="margin-top:28px;"></div>' +
-      '<div id="section-loans" style="margin-top:28px;"></div>' +
-      '<div id="section-credit-cards" style="margin-top:28px;"></div>' +
-      '<div id="section-email-import" style="margin-top:28px;"></div>' +
-      '<div id="section-about" style="margin-top:28px;"></div>' +
-      '<div class="backup-section">' +
-      "<h3>Backup</h3>" +
-      '<button type="button" class="secondary-btn" id="export-btn">Export Data (JSON)</button>' +
-      '<button type="button" class="secondary-btn" id="import-btn">Import Data (JSON)</button>' +
+      '<div id="section-bank-accounts"></div>' +
+      '<div id="section-investments"></div>' +
+      '<div id="section-loans"></div>' +
+      '<div id="section-credit-cards"></div>' +
+      '<div id="section-email-import"></div>' +
+      '<div class="section-header">Backup</div>' +
+      '<div class="group">' +
+      '<button type="button" class="row row-action" id="export-btn">' + App.ui.icon("share") + "Export Data (JSON)</button>" +
+      '<button type="button" class="row row-action" id="import-btn">' + App.ui.icon("download") + "Import Data (JSON)</button>" +
+      "</div>" +
+      '<div class="section-footer">Importing replaces everything in BUDGEit with the contents of the file.</div>' +
       '<input type="file" id="import-file" accept="application/json" style="display:none">' +
-      "</div>";
+      '<div id="section-about"></div>';
 
     App.profile.render(document.getElementById("section-profile"));
     App.bankAccounts.render(document.getElementById("section-bank-accounts"));
@@ -43,11 +45,14 @@ App.accounts = (function () {
   function renderNetWorthBanner(container) {
     App.derived.computeNetWorth().then(function (n) {
       container.innerHTML =
-        '<div class="banner net-worth-banner">' +
-        '<div class="banner-stats">' +
-        '<div class="stat"><span class="stat-label">Assets</span><span class="stat-value income">' + u.formatCurrency(n.assets) + "</span></div>" +
-        '<div class="stat"><span class="stat-label">Liabilities</span><span class="stat-value expense">' + u.formatCurrency(n.liabilities) + "</span></div>" +
-        '<div class="stat"><span class="stat-label">Net</span><span class="stat-value ' + (n.net >= 0 ? "income" : "expense") + '">' + u.formatCurrency(n.net) + "</span></div>" +
+        '<div class="section-header">Net Worth</div>' +
+        '<div class="group">' +
+        '<div class="summary">' +
+        '<div class="summary-hero' + (n.net < 0 ? " expense" : "") + '">' + u.formatCurrency(n.net) + "</div>" +
+        '<div class="summary-split">' +
+        '<div><div class="summary-label">Assets</div><div class="summary-value income">' + u.formatCurrency(n.assets) + "</div></div>" +
+        '<div><div class="summary-label">Liabilities</div><div class="summary-value expense">' + u.formatCurrency(n.liabilities) + "</div></div>" +
+        "</div>" +
         "</div>" +
         "</div>";
     });
@@ -68,7 +73,12 @@ App.accounts = (function () {
   }
 
   function importData(file) {
-    if (!confirm("Importing will replace ALL current data with the contents of this file. Continue?")) return;
+    App.ui.confirm("Importing will replace ALL current data with the contents of this file. Continue?", "Replace", true).then(function (ok) {
+      if (ok) readImportFile(file);
+    });
+  }
+
+  function readImportFile(file) {
     var reader = new FileReader();
     reader.onload = function () {
       try {
@@ -77,11 +87,11 @@ App.accounts = (function () {
           return App.db.getSettings();
         }).then(function (settings) {
           u.setCurrency((settings && settings.currency) || "INR");
-          alert("Import complete.");
+          App.ui.alert("Import complete.");
           render();
         });
       } catch (err) {
-        alert("Could not read this file. Make sure it's a valid export from this app.");
+        App.ui.alert("Could not read this file. Make sure it's a valid export from this app.");
       }
     };
     reader.readAsText(file);

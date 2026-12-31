@@ -15,7 +15,7 @@ App.bankAccounts = (function () {
           ? accounts.map(function (a) { return rowHtml(a, txs); }).join("")
           : '<div class="empty-list">No bank accounts yet.</div>') +
         "</div>" +
-        '<button type="button" class="secondary-btn" id="add-bank-account-btn">+ Add Bank Account</button>';
+        '<button type="button" class="secondary-btn" id="add-bank-account-btn">' + App.ui.icon("plus") + 'Add Bank Account</button>';
 
       container.querySelectorAll("[data-id]").forEach(function (row) {
         row.addEventListener("click", function () {
@@ -34,8 +34,8 @@ App.bankAccounts = (function () {
     return (
       '<div class="item-row" data-id="' + a.id + '">' +
       '<div class="item-main">' +
-      '<div class="item-title">' + u.escapeHtml(a.bankName) + ' <span class="badge ' + (a.accountType === "Savings" ? "badge-blue" : "badge-violet") + '">' + u.escapeHtml(a.accountType) + "</span></div>" +
-      '<div class="item-sub">' + u.escapeHtml(u.maskAccountNumber(a.accountNumber)) + "</div>" +
+      '<div class="item-title">' + u.escapeHtml(a.bankName) + "</div>" +
+      '<div class="item-sub">' + u.escapeHtml(a.accountType) + " · " + u.escapeHtml(u.maskAccountNumber(a.accountNumber)) + "</div>" +
       "</div>" +
       '<div class="item-value">' + u.formatCurrency(balance) + "</div>" +
       "</div>"
@@ -95,15 +95,16 @@ App.bankAccounts = (function () {
         save();
       } else if (action === "delete") {
         if (App.derived.hasLinkedTransactions("bankAccount", existing.id, txs)) {
-          alert("This account has linked transactions and can't be deleted.");
+          App.ui.alert("This account has linked transactions and can't be deleted.");
           return;
         }
-        if (confirm("Delete this bank account? This cannot be undone.")) {
+        App.ui.confirm("Delete this bank account? This cannot be undone.", "Delete", true).then(function (ok) {
+          if (!ok) return;
           App.db.deleteBankAccount(existing.id).then(function () {
             overlay.remove();
             render(container);
           });
-        }
+        });
       }
     });
 
