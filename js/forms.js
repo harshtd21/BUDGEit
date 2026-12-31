@@ -208,7 +208,7 @@ App.forms = (function () {
 
       var suggestedHtml = suggested.length
         ? '<div class="category-suggested-label">Frequent</div>' +
-          '<div class="chip-row category-suggested-row" id="f-category-suggested">' +
+          '<div class="chip-row chip-list category-suggested-row" id="f-category-suggested">' +
           suggested.map(function (c) { return chipHtml(c, c, !othersMode && c === selectedCategory, "data-category", false, true); }).join("") +
           "</div>"
         : "";
@@ -295,13 +295,13 @@ App.forms = (function () {
       var row = overlay.querySelector("#f-linked-row");
       if (selectedMode === "Credit Card") {
         row.innerHTML = cardList.length
-          ? '<label class="field-label">Card</label><div class="chip-row" id="f-link-row">' +
+          ? '<label class="field-label">Card</label><div class="chip-row chip-list" id="f-link-row">' +
             cardList.map(function (c) { return chipHtml(App.derived.creditCardLabel(c), c.id, c.id === selectedCardId, "data-link-id"); }).join("") +
             "</div>"
           : '<p class="field-hint">No credit cards added yet — add one in the Profile tab to track this card’s balance automatically.</p>';
       } else if (selectedMode === "Debit Card" || selectedMode === "UPI") {
         row.innerHTML = bankList.length
-          ? '<label class="field-label">Bank Account</label><div class="chip-row" id="f-link-row">' +
+          ? '<label class="field-label">Bank Account</label><div class="chip-row chip-list" id="f-link-row">' +
             bankList.map(function (a) { return chipHtml(a.bankName, a.id, a.id === selectedBankAccountId, "data-link-id"); }).join("") +
             "</div>"
           : '<p class="field-hint">No bank accounts added yet — add one in the Profile tab to track its balance automatically.</p>';
@@ -445,7 +445,7 @@ App.forms = (function () {
       var row = overlay.querySelector("#f-from-link-row");
       if (selectedFrom === "Bank Account") {
         row.innerHTML =
-          '<div class="chip-row" id="f-from-link">' +
+          '<div class="chip-row chip-list link-list" id="f-from-link">' +
           bankList.map(function (a) { return chipHtml(a.bankName, a.id, a.id === selectedFromAccountId, "data-id"); }).join("") +
           "</div>";
         row.querySelector("#f-from-link").addEventListener("click", function (e) {
@@ -464,7 +464,7 @@ App.forms = (function () {
       var row = overlay.querySelector("#f-to-link-row");
       if (selectedTo === "Bank Account") {
         row.innerHTML =
-          '<div class="chip-row" id="f-to-link">' +
+          '<div class="chip-row chip-list link-list" id="f-to-link">' +
           bankList.map(function (a) { return chipHtml(a.bankName, a.id, a.id === selectedToAccountId, "data-id"); }).join("") +
           "</div>";
         row.querySelector("#f-to-link").addEventListener("click", function (e) {
@@ -475,7 +475,7 @@ App.forms = (function () {
         });
       } else if (selectedTo === "Credit Card") {
         row.innerHTML =
-          '<div class="chip-row" id="f-to-link">' +
+          '<div class="chip-row chip-list link-list" id="f-to-link">' +
           cardList.map(function (c) { return chipHtml(App.derived.creditCardLabel(c), c.id, c.id === selectedToCardId, "data-id"); }).join("") +
           "</div>";
         row.querySelector("#f-to-link").addEventListener("click", function (e) {
@@ -596,7 +596,6 @@ App.forms = (function () {
       (disabled ? ' title="No options available yet"' : "") +
       (recurring ? ' title="Suggested category"' : "") +
       ">" +
-      (recurring ? "★ " : "") +
       u.escapeHtml(label) +
       "</button>"
     );
@@ -608,7 +607,6 @@ App.forms = (function () {
     return (
       '<button type="button" class="category-list-row' + (selected ? " selected" : "") + '" data-category="' + u.escapeHtml(value || label) + '">' +
       "<span>" + u.escapeHtml(label) + "</span>" +
-      (selected ? '<span class="category-check">✓</span>' : "") +
       "</button>"
     );
   }
@@ -627,12 +625,13 @@ App.forms = (function () {
       } else if (action === "save") {
         saveFn();
       } else if (action === "delete") {
-        if (confirm("Delete this transaction? This cannot be undone.")) {
+        App.ui.confirm("Delete this transaction? This cannot be undone.", "Delete", true).then(function (ok) {
+          if (!ok) return;
           App.db.deleteTransaction(existing.id).then(function () {
             closeOverlay();
             App.app.refreshActiveTab();
           });
-        }
+        });
       }
     });
   }

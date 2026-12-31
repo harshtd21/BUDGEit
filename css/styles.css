@@ -929,6 +929,11 @@ input[type="month"].field-input {
 
 .form-body > .chip-row:first-child { margin-top: 16px; }
 
+.link-list { margin-top: 8px; }
+
+.chip-row + .field-hint,
+.category-list + .field-hint { margin-top: 8px; }
+
 /* Category list (kept as a list, not chips) */
 .category-suggested-label {
   font-size: var(--fs-foot);
