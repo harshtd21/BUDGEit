@@ -179,7 +179,7 @@ App.statementImport = (function () {
   function openImportFlow() {
     App.db.getAllCreditCards().then(function (cards) {
       if (!cards.length) {
-        alert("Add a Credit Card first — a statement import needs a card to assign the transactions to.");
+        App.ui.alert("Add a Credit Card first — a statement import needs a card to assign the transactions to.");
         return;
       }
       renderSetupStep(cards);
@@ -218,7 +218,7 @@ App.statementImport = (function () {
       '<label class="field-label">Statement Month</label>' +
       '<input type="month" class="field-input" id="si-month" value="' + selectedMonth + '">' +
       '<label class="field-label">Credit Card</label>' +
-      '<div class="chip-row" id="si-card-row">' +
+      '<div class="chip-row chip-list" id="si-card-row">' +
       cards.map(function (c, idx) { return '<button type="button" class="chip' + (idx === 0 ? " chip-selected" : "") + '" data-card-id="' + c.id + '">' + u.escapeHtml(App.derived.creditCardLabel(c)) + "</button>"; }).join("") +
       "</div>" +
       '<p class="field-hint" id="si-range-hint"></p>' +

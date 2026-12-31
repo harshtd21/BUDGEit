@@ -260,8 +260,8 @@ App.emailImport = (function () {
             }).join("")
           : '<div class="empty-list">No alert emails yet. Add the addresses your bank sends transaction alerts from.</div>') +
         "</div>" +
-        '<button type="button" class="secondary-btn" id="ei-add-btn">+ Add Alert Email</button>' +
-        '<div class="item-row" id="ei-connection-row" style="margin-top:10px;">' +
+        '<button type="button" class="secondary-btn" id="ei-add-btn">' + App.ui.icon("plus") + 'Add Alert Email</button>' +
+        '<div class="item-row standalone" id="ei-connection-row">' +
         '<div class="item-main"><div class="item-title">Gmail Connection</div>' +
         (lastChecked ? '<div class="item-sub">Last checked ' + u.escapeHtml(lastChecked) + "</div>" : "") +
         "</div>" +
@@ -269,7 +269,7 @@ App.emailImport = (function () {
         "</div>" +
         (connected && config.senders.length ? '<button type="button" class="secondary-btn" id="ei-check-btn">Check Email Now</button>' : "") +
         (config.lastHistory
-          ? '<div class="item-row" style="margin-top:10px;"><div class="item-main"><div class="item-title">Older emails imported</div>' +
+          ? '<div class="item-row standalone"><div class="item-main"><div class="item-title">Older emails imported</div>' +
             '<div class="item-sub">' + config.lastHistory.ids.length.toLocaleString() + " added on " + u.formatDate(u.dateToISO(new Date(config.lastHistory.at))) + "</div></div>" +
             '<button type="button" class="ei-remove" id="ei-undo-btn">Undo</button></div>'
           : "");
@@ -392,7 +392,7 @@ App.emailImport = (function () {
         });
       })
       .catch(function () {
-        alert("Couldn't load the setup files. Connect to the internet and try again.");
+        App.ui.alert("Couldn't load the setup files. Connect to the internet and try again.");
       });
   }
 
@@ -503,7 +503,7 @@ App.emailImport = (function () {
     }
     getConfig().then(function (config) {
       if (!isConnected(config) || !config.senders.length) {
-        alert("Set up Email Import in Profile first: add your bank's alert addresses and connect Gmail.");
+        App.ui.alert("Set up Email Import in Profile first: add your bank's alert addresses and connect Gmail.");
         App.app.switchTab("accounts");
         return;
       }

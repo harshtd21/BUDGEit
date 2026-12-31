@@ -272,7 +272,7 @@ App.emailHistory = (function () {
         .then(function () {
           overlay.remove();
           App.app.refreshActiveTab();
-          alert("Added " + plural(chosen.length, "transaction") + ". To reverse this, use Undo under Email Import in Profile.");
+          App.ui.alert("Added " + plural(chosen.length, "transaction") + ". To reverse this, use Undo under Email Import in Profile.");
         })
         .catch(function (err) {
           errorEl.textContent = "Couldn't save: " + ((err && err.message) || err);
