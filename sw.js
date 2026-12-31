@@ -1,10 +1,11 @@
-var CACHE_NAME = "budget-pwa-v18";
+var CACHE_NAME = "budget-pwa-v19";
 var APP_SHELL = [
   "./",
   "index.html",
   "manifest.json",
   "css/styles.css",
   "js/utils.js",
+  "js/ui.js",
   "js/db.js",
   "js/categories.js",
   "js/derived.js",
