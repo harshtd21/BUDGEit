@@ -22,3 +22,15 @@ The script ([`google-script/Code.gs`](google-script/Code.gs)) has read-only Gmai
 ## Backing up your data
 
 Since all data is local to your phone, use **Profile → Export Data (JSON)** periodically to save a backup file (e.g. to the Files app or via AirDrop/email to yourself). **Profile → Import Data (JSON)** restores from a backup, replacing all current data.
+
+## Privacy and security
+
+- Your data stays in your browser's storage on your device. This repository holds only the app's code.
+- A content security policy in `index.html` lets the app run only its own code, and connect only to this site and Google's script service.
+- Backup files are checked before they replace anything.
+
+If you work on a copy of this repository, turn on the commit guard once. It blocks backups, statements, screenshots, keys and personal email addresses from being committed:
+
+```
+git config core.hooksPath .githooks
+```

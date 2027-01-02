@@ -1,0 +1,30 @@
+# Personal data. This repository is public, so none of this belongs in it.
+# .githooks/pre-commit blocks the same files if they're added by force.
+*.json
+!/manifest.json
+!/google-script/appsscript.json
+!/.claude/settings.json
+*.csv
+*.tsv
+*.xls
+*.xlsx
+*.ods
+*.pdf
+*.eml
+*.mbox
+*.zip
+*.db
+*.sqlite
+.env*
+*.env
+
+# Screenshots and recordings
+*.png
+*.jpg
+*.jpeg
+*.heic
+*.webp
+*.gif
+*.mp4
+*.mov
+!/icons/*.png

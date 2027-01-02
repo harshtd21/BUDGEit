@@ -106,12 +106,6 @@ App.db = (function () {
     });
   }
 
-  function clear(storeName) {
-    return withStore(storeName, "readwrite", function (store) {
-      return reqToPromise(store.clear());
-    });
-  }
-
   // Transactions
 
   function addTransaction(t) {
@@ -374,65 +368,47 @@ App.db = (function () {
     });
   }
 
+  // Takes data already checked by App.backupCheck. Everything happens in one
+  // database transaction: if any part fails, the existing data is untouched.
   function importReplace(data) {
-    return getEmailImport().then(function (localEmail) {
-      return replaceAll(data, localEmail);
+    var LISTS = ["transactions", "accounts", "shortTermEmis", "loans", "creditCards", "budgets", "customCategories", "investments"];
+    return Promise.all([open(), getEmailImport()]).then(function (r) {
+      var db = r[0], localEmail = r[1];
+      return new Promise(function (resolve, reject) {
+        var stores = LISTS.concat("profile", "settings");
+        var tx = db.transaction(stores, "readwrite");
+        tx.oncomplete = function () { resolve(); };
+        tx.onabort = function () { reject(tx.error || new Error("The backup couldn't be saved.")); };
+        try {
+          stores.forEach(function (name) { tx.objectStore(name).clear(); });
+          LISTS.forEach(function (name) {
+            (data[name] || []).forEach(function (record) { tx.objectStore(name).put(record); });
+          });
+          if (data.profile) tx.objectStore("profile").put(data.profile);
+          if (data.settings) tx.objectStore("settings").put(data.settings);
+          var email = emailImportAfterRestore(data.emailImport, localEmail);
+          if (email) tx.objectStore("settings").put(email);
+        } catch (err) {
+          tx.abort();
+          reject(err);
+        }
+      });
     });
   }
 
-  function replaceAll(data, localEmail) {
-    return Promise.all([
-      clear("transactions"),
-      clear("accounts"),
-      clear("profile"),
-      clear("shortTermEmis"),
-      clear("loans"),
-      clear("creditCards"),
-      clear("budgets"),
-      clear("settings"),
-      clear("customCategories"),
-      clear("investments"),
-    ]).then(function () {
-      var ops = [];
-      (data.transactions || []).forEach(function (t) {
-        ops.push(put("transactions", t));
-      });
-      (data.accounts || []).forEach(function (a) {
-        ops.push(put("accounts", a));
-      });
-      if (data.profile) ops.push(put("profile", data.profile));
-      (data.shortTermEmis || []).forEach(function (e) {
-        ops.push(put("shortTermEmis", e));
-      });
-      (data.loans || []).forEach(function (l) {
-        ops.push(put("loans", l));
-      });
-      (data.creditCards || []).forEach(function (c) {
-        ops.push(put("creditCards", c));
-      });
-      (data.budgets || []).forEach(function (b) {
-        ops.push(put("budgets", b));
-      });
-      if (data.settings) ops.push(put("settings", data.settings));
-      // Keep this device's Gmail connection; take the rest from the backup.
-      // Backups made before this feature have no email data, so those keep
-      // the local address list and look its emails up again.
-      if (data.emailImport || localEmail) {
-        var email = data.emailImport || {
-          senders: localEmail.senders.map(function (s) { return { email: s.email, checkedTo: null }; }),
-          lookbackDays: localEmail.lookbackDays,
-        };
-        email.url = (localEmail && localEmail.url) || "";
-        email.key = (localEmail && localEmail.key) || "";
-        ops.push(saveEmailImport(email));
-      }
-      (data.customCategories || []).forEach(function (c) {
-        ops.push(put("customCategories", c));
-      });
-      (data.investments || []).forEach(function (i) {
-        ops.push(put("investments", i));
-      });
-      return Promise.all(ops);
+  // Keep this device's Gmail connection; take the rest from the backup.
+  // Backups made before this feature have no email data, so those keep
+  // the local address list and look its emails up again.
+  function emailImportAfterRestore(fromBackup, local) {
+    if (!fromBackup && !local) return null;
+    var email = fromBackup || {
+      senders: local.senders.map(function (s) { return { email: s.email, checkedTo: null }; }),
+      lookbackDays: local.lookbackDays,
+    };
+    return Object.assign({}, email, {
+      id: "emailImport",
+      url: (local && local.url) || "",
+      key: (local && local.key) || "",
     });
   }
 

@@ -1,0 +1,53 @@
+#!/bin/sh
+# Stops personal data from being committed to this public repository.
+# Turn it on once per clone:  git config core.hooksPath .githooks
+
+fail=0
+block() {
+  [ "$fail" -eq 0 ] && echo "" >&2 && echo "Commit blocked: this repository is public." >&2
+  echo "  - $1" >&2
+  fail=1
+}
+
+# 1. Files that could hold transactions, statements or screenshots of them.
+# (core.quotePath=off so names with accents or emoji are matched too.)
+files=$(git -c core.quotePath=off diff --cached --name-only --diff-filter=ACMR | tr 'A-Z' 'a-z')
+while IFS= read -r f; do
+  case "$f" in
+    "" | vendor/* | icons/*.png) ;;
+    manifest.json | google-script/appsscript.json | .claude/settings.json) ;;
+    *.json | *.csv | *.tsv | *.xls | *.xlsx | *.ods | *.pdf | *.eml | *.mbox | *.zip | *.db | *.sqlite | *.env | .env*)
+      block "$f could contain your data (backup, export or statement)" ;;
+    *.png | *.jpg | *.jpeg | *.heic | *.webp | *.gif | *.mp4 | *.mov)
+      block "$f is an image or video, which could show your data" ;;
+  esac
+done <<EOF
+$files
+EOF
+
+# 2. Secrets and personal details inside any file. Prints file names only, so
+# the secret itself never ends up in a terminal log.
+scan() {
+  found=$(git grep --cached -IlE -e "$2" -- . ':!vendor')
+  [ -n "$found" ] && block "$1 in: $(echo "$found" | tr '\n' ' ')"
+}
+scan "Google script key" 'SECRET_KEY *= *["'"'"'][0-9a-fA-F]{32,}'
+scan "Google script link" 'script\.google\.com/[A-Za-z0-9_./-]*macros/[A-Za-z0-9_./-]*s/[A-Za-z0-9_-]{30,}'
+scan "BUDGEit setup code" 'BUDGEIT1\.[A-Za-z0-9+/=]{20,}'
+scan "Backup contents" '"exportedAt" *: *"[0-9]{4}-'
+scan "Personal email address" '[A-Za-z0-9._%+-]+@(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|me|proton|protonmail)\.(com|co\.in|in|me)'
+scan "Access token or private key" '(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AIza[A-Za-z0-9_-]{30,}|BEGIN [A-Z ]*PRIVATE KEY)'
+
+# 3. The commit itself must not carry a real email address.
+for who in GIT_AUTHOR_IDENT GIT_COMMITTER_IDENT; do
+  case "$(git var $who)" in
+    *@users.noreply.github.com\>*) ;;
+    *) block "your real email address would be public. Set your GitHub noreply address with git config user.email" ; break ;;
+  esac
+done
+
+if [ "$fail" -ne 0 ]; then
+  echo "" >&2
+  echo "Remove a file from this commit with:  git restore --staged <file>" >&2
+  exit 1
+fi

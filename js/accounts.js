@@ -39,6 +39,7 @@ App.accounts = (function () {
     });
     importInput.addEventListener("change", function (e) {
       if (e.target.files && e.target.files[0]) importData(e.target.files[0]);
+      importInput.value = ""; // so the same file can be picked again
     });
   }
 
@@ -73,28 +74,25 @@ App.accounts = (function () {
   }
 
   function importData(file) {
-    App.ui.confirm("Importing will replace ALL current data with the contents of this file. Continue?", "Replace", true).then(function (ok) {
-      if (ok) readImportFile(file);
-    });
-  }
-
-  function readImportFile(file) {
-    var reader = new FileReader();
-    reader.onload = function () {
-      try {
-        var data = JSON.parse(reader.result);
-        App.db.importReplace(data).then(function () {
-          return App.db.getSettings();
-        }).then(function (settings) {
-          u.setCurrency((settings && settings.currency) || "INR");
-          App.ui.alert("Import complete.");
+    file.text().then(function (text) {
+      var result = App.backupCheck.check(text);
+      if (!result.ok) return App.ui.alert(result.reason + " Nothing was changed.");
+      var n = result.data.transactions.length;
+      return App.ui.confirm(
+        "This backup has " + n.toLocaleString() + " transaction" + (n === 1 ? "" : "s") + ". Importing it will replace ALL current data. Continue?",
+        "Replace",
+        true
+      ).then(function (ok) {
+        if (!ok) return;
+        return App.db.importReplace(result.data).then(function () {
+          u.setCurrency((result.data.settings && result.data.settings.currency) || "INR");
           render();
+          return App.ui.alert("Import complete.");
         });
-      } catch (err) {
-        App.ui.alert("Could not read this file. Make sure it's a valid export from this app.");
-      }
-    };
-    reader.readAsText(file);
+      });
+    }).catch(function () {
+      App.ui.alert("The backup couldn't be imported. Your existing data hasn't been changed.");
+    });
   }
 
   return {
