@@ -239,8 +239,12 @@ App.emailImport = (function () {
   }
 
   function render(container) {
-    getConfig().then(function (config) {
+    Promise.all([getConfig(), App.db.getHistoryJob()]).then(function (r) {
+      var config = r[0], job = r[1];
       var connected = isConnected(config);
+      var resumable = job && connected && job.emails.every(function (e) {
+        return config.senders.some(function (s) { return s.email === e; });
+      });
       var lastChecked = config.lastChecked
         ? new Date(config.lastChecked).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
         : "";
@@ -268,6 +272,12 @@ App.emailImport = (function () {
         '<div class="item-value">' + (connected ? "Connected" : "Set up") + "</div>" +
         "</div>" +
         (connected && config.senders.length ? '<button type="button" class="secondary-btn" id="ei-check-btn">Check Email Now</button>' : "") +
+        (resumable
+          ? '<div class="item-row standalone"><div class="item-main ei-email"><div class="item-title">Older emails paused</div>' +
+            '<div class="item-sub">' + u.escapeHtml(job.emails.join(", ")) + " · " + job.read.toLocaleString() + " read so far</div>" +
+            '<button type="button" class="ei-older" id="ei-resume-btn">' + (job.done ? "Review" : "Resume") + "</button></div>" +
+            '<button type="button" class="ei-remove" id="ei-discard-btn">Discard</button></div>'
+          : "") +
         (config.lastHistory
           ? '<div class="item-row standalone"><div class="item-main"><div class="item-title">Older emails imported</div>' +
             '<div class="item-sub">' + config.lastHistory.ids.length.toLocaleString() + " added on " + u.formatDate(u.dateToISO(new Date(config.lastHistory.at))) + "</div></div>" +
@@ -278,6 +288,14 @@ App.emailImport = (function () {
       container.querySelector("#ei-connection-row").addEventListener("click", function () { openConnection(container); });
       var checkBtn = container.querySelector("#ei-check-btn");
       if (checkBtn) checkBtn.addEventListener("click", openCheck);
+      if (resumable) {
+        container.querySelector("#ei-resume-btn").addEventListener("click", function () { App.emailHistory.resume(job); });
+        container.querySelector("#ei-discard-btn").addEventListener("click", function () {
+          App.ui.confirm("Discard this paused import? Nothing from it has been added yet.", "Discard", true).then(function (ok) {
+            if (ok) App.db.deleteHistoryJob().then(function () { render(container); });
+          });
+        });
+      }
       var undoBtn = container.querySelector("#ei-undo-btn");
       if (undoBtn) undoBtn.addEventListener("click", function () { App.emailHistory.undo(container); });
       container.querySelectorAll("[data-older]").forEach(function (btn) {

@@ -310,6 +310,23 @@ App.db = (function () {
     return put("settings", c);
   }
 
+  // A paused older-emails import. Left out of backups: it's only a place to
+  // carry on from, and it goes away once the import is finished.
+
+  function getHistoryJob() {
+    return withStore("settings", "readonly", function (store) {
+      return reqToPromise(store.get("emailHistoryJob"));
+    });
+  }
+
+  function saveHistoryJob(job) {
+    return put("settings", Object.assign({}, job, { id: "emailHistoryJob" }));
+  }
+
+  function deleteHistoryJob() {
+    return remove("settings", "emailHistoryJob");
+  }
+
   // Budgets
 
   function setBudget(category, amount) {
@@ -448,6 +465,9 @@ App.db = (function () {
     saveSettings: saveSettings,
     getEmailImport: getEmailImport,
     saveEmailImport: saveEmailImport,
+    getHistoryJob: getHistoryJob,
+    saveHistoryJob: saveHistoryJob,
+    deleteHistoryJob: deleteHistoryJob,
     setBudget: setBudget,
     getBudget: getBudget,
     deleteBudget: deleteBudget,

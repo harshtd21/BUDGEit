@@ -74,13 +74,13 @@ App.backupCheck = (function () {
   function cleanEmailImport(e) {
     if (!isObject(e) || !Array.isArray(e.senders) || e.senders.length > 100) return null;
     var sendersOk = e.senders.every(function (s) {
-      return isObject(s) && typeof s.email === "string" && EMAIL_RE.test(s.email) && isTime(s.checkedTo);
+      return isObject(s) && typeof s.email === "string" && EMAIL_RE.test(s.email) && isTime(s.checkedTo) && isTime(s.readTo);
     });
     if (!sendersOk || !isIdList(e.handledIds || []) || !isTime(e.lastChecked)) return null;
     var history = e.lastHistory || null;
     if (history && !(isObject(history) && typeof history.at === "number" && isFinite(history.at) && isIdList(history.ids))) return null;
     return {
-      senders: e.senders.map(function (s) { return { email: s.email, checkedTo: s.checkedTo || null }; }),
+      senders: e.senders.map(function (s) { return { email: s.email, checkedTo: s.checkedTo || null, readTo: s.readTo || null }; }),
       handledIds: e.handledIds || [],
       lookbackDays: [7, 30, 90].indexOf(e.lookbackDays) > -1 ? e.lookbackDays : 30,
       lastChecked: e.lastChecked || null,

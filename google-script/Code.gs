@@ -10,7 +10,10 @@
 var SECRET_KEY = "PASTE_YOUR_KEY_HERE";
 
 var MAX_SENDERS = 25;
-var MAX_MESSAGES = 100; // per request; the app asks again for the rest
+// Gmail allows 6,000 units a minute and a full email costs 60, so about 100
+// emails a minute. These sizes keep one request well inside that.
+var MAX_MESSAGES = 90; // per request; the app asks again for the rest
+var HISTORY_PAGE = 24; // four of these fit in a minute
 var MAX_LISTED = 10000;
 var MAX_BODY_CHARS = 3000;
 
@@ -47,18 +50,21 @@ function fetchAlerts(request) {
   var query = "{" + senders.map(function (s) { return "from:" + s; }).join(" ") + "}";
   if (since > 0) query += " after:" + Math.floor(since / 1000);
 
-  return request.history ? readHistoryPage(query, senders, request.pageToken) : readNew(query, senders, since);
+  if (!request.history) return readNew(query, senders, since);
+  var before = Number(request.before) || 0;
+  if (before > 0) query += " before:" + (Math.floor(before / 1000) + 1);
+  return readHistoryPage(query, senders, request.pageToken);
 }
 
 // One page of an address's whole history, newest first. The app keeps asking
 // with nextPageToken until there are no pages left.
 function readHistoryPage(query, senders, pageToken) {
-  var options = { q: query, maxResults: MAX_MESSAGES };
+  var options = { q: query, maxResults: HISTORY_PAGE };
   if (pageToken) options.pageToken = pageToken;
   var page = Gmail.Users.Messages.list("me", options);
   var ids = (page.messages || []).map(function (m) { return m.id; });
   var result = readMessages(ids, senders);
-  return { ok: true, messages: result.messages, scanned: ids.length, nextPageToken: page.nextPageToken || null };
+  return { ok: true, messages: result.messages, scanned: ids.length, oldest: result.oldest, nextPageToken: page.nextPageToken || null };
 }
 
 function readNew(query, senders, since) {
@@ -88,11 +94,13 @@ function readNew(query, senders, since) {
 
 function readMessages(ids, senders) {
   var newest = 0;
+  var oldest = null;
   var messages = [];
   ids.forEach(function (id) {
     var full = Gmail.Users.Messages.get("me", id, { format: "full" });
     var date = Number(full.internalDate);
     newest = Math.max(newest, date);
+    oldest = oldest === null ? date : Math.min(oldest, date);
 
     var from = senderAddress(header(full.payload, "From"));
     if (senders.indexOf(from) === -1) return;
@@ -103,7 +111,7 @@ function readMessages(ids, senders) {
     messages.push({ id: id, from: from, date: date, subject: subject, body: body.slice(0, MAX_BODY_CHARS) });
   });
 
-  return { messages: messages, newest: newest };
+  return { messages: messages, newest: newest, oldest: oldest };
 }
 
 function header(payload, name) {
